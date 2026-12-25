@@ -1,0 +1,1368 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>For Nihla</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=Inter:wght@400;500;600&family=Noto+Sans:wght@400;600&family=Noto+Serif+Bengali:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0b0706;
+      color: #fff5e1;
+      font-family: "Inter", "Noto Sans", sans-serif;
+      touch-action: none;
+      user-select: none;
+    }
+
+    #mosaic-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      will-change: transform;
+      touch-action: none;
+      background: radial-gradient(circle at 50% 42%, #1d130f 0%, #0b0706 72%);
+    }
+
+    #mosaic-canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Poetic cinematic header overlay */
+    .header-overlay {
+      position: fixed;
+      top: max(18px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      text-align: center;
+      pointer-events: none;
+      width: 92%;
+      max-width: 680px;
+    }
+
+    .poetic-title {
+      font-family: "Cormorant Garamond", "Noto Serif Bengali", Georgia, serif;
+      font-style: italic;
+      font-weight: 500;
+      font-size: clamp(1.35rem, 4.4vw, 2.35rem);
+      letter-spacing: 0.03em;
+      color: #fff5e1;
+      text-shadow: 0 2px 24px rgba(246, 211, 140, 0.42), 0 1px 6px rgba(0, 0, 0, 0.9);
+      transition: opacity 0.65s ease, transform 0.65s ease;
+    }
+
+    .poetic-title.fade {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+
+    .hint-pill {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(18, 12, 9, 0.66);
+      border: 1px solid rgba(246, 211, 140, 0.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: rgba(255, 245, 225, 0.78);
+      font-size: 0.72rem;
+      letter-spacing: 0.02em;
+      transition: opacity 0.8s ease;
+    }
+
+    .hint-pill.hidden {
+      opacity: 0;
+    }
+
+    /* Floating hover/touch language tooltip pill */
+    .word-tooltip {
+      position: fixed;
+      z-index: 30;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(-50%, -135%);
+      transition: opacity 0.14s ease;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(18, 12, 9, 0.82);
+      border: 1px solid rgba(246, 211, 140, 0.4);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.6);
+      text-align: center;
+      white-space: nowrap;
+      max-width: 88vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .word-tooltip.visible {
+      opacity: 1;
+    }
+
+    .tooltip-lang {
+      font-size: 0.64rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #f6d38c;
+      margin-bottom: 1px;
+    }
+
+    .tooltip-phrase {
+      font-family: "Cormorant Garamond", "Noto Serif Bengali", "Noto Sans", Georgia, serif;
+      font-size: 1rem;
+      color: #fff5e1;
+      font-style: italic;
+    }
+
+    /* Bottom glassmorphism control bar */
+    .control-bar {
+      position: fixed;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px 12px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      background: rgba(18, 12, 9, 0.72);
+      border: 1px solid rgba(246, 211, 140, 0.24);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 10px 36px rgba(0, 0, 0, 0.6);
+      max-width: calc(100% - 16px);
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .clarity-label {
+      font-size: 0.7rem;
+      color: rgba(255, 245, 225, 0.8);
+      letter-spacing: 0.03em;
+      min-width: 68px;
+      text-align: center;
+    }
+
+    input[type="range"].clarity-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 82px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(246, 211, 140, 0.28);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].clarity-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #f6d38c;
+      box-shadow: 0 0 10px rgba(246, 211, 140, 0.75);
+      cursor: pointer;
+    }
+
+    input[type="range"].clarity-slider::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border: none;
+      border-radius: 50%;
+      background: #f6d38c;
+      box-shadow: 0 0 10px rgba(246, 211, 140, 0.75);
+      cursor: pointer;
+    }
+
+    .segmented {
+      display: flex;
+      align-items: center;
+      background: rgba(9, 6, 5, 0.55);
+      border-radius: 999px;
+      padding: 2px;
+      border: 1px solid rgba(246, 211, 140, 0.16);
+    }
+
+    .seg-btn,
+    .action-btn,
+    .note-btn {
+      border: none;
+      background: transparent;
+      color: rgba(255, 245, 225, 0.82);
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+    }
+
+    .seg-btn.active {
+      background: rgba(246, 211, 140, 0.24);
+      color: #fff5e1;
+      box-shadow: inset 0 0 0 1px rgba(246, 211, 140, 0.36);
+    }
+
+    .action-btn {
+      background: rgba(255, 245, 225, 0.06);
+      border: 1px solid rgba(246, 211, 140, 0.22);
+      min-width: 30px;
+    }
+
+    .action-btn:hover,
+    .seg-btn:hover {
+      color: #fff5e1;
+      background: rgba(246, 211, 140, 0.2);
+    }
+
+    .note-btn {
+      position: relative;
+      background: linear-gradient(135deg, rgba(246, 211, 140, 0.28), rgba(201, 138, 122, 0.28));
+      border: 1px solid rgba(246, 211, 140, 0.55);
+      color: #fff5e1;
+      font-weight: 600;
+      padding: 6px 13px;
+      box-shadow: 0 0 18px rgba(246, 211, 140, 0.28);
+      animation: noteGlow 2.4s ease-in-out infinite;
+    }
+
+    .note-btn:hover {
+      transform: scale(1.04);
+      background: linear-gradient(135deg, rgba(246, 211, 140, 0.4), rgba(201, 138, 122, 0.4));
+    }
+
+    .pulse-badge {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #ff7b89;
+      box-shadow: 0 0 10px rgba(255, 123, 137, 0.9);
+      animation: badgePulse 1.6s ease-in-out infinite;
+    }
+
+    @keyframes noteGlow {
+      0%, 100% {
+        box-shadow: 0 0 14px rgba(246, 211, 140, 0.24);
+      }
+      50% {
+        box-shadow: 0 0 24px rgba(246, 211, 140, 0.52);
+      }
+    }
+
+    @keyframes badgePulse {
+      0%, 100% {
+        transform: scale(1);
+        opacity: 0.95;
+      }
+      50% {
+        transform: scale(1.35);
+        opacity: 1;
+      }
+    }
+
+    /* Romantic glassmorphic note modal */
+    .note-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(8, 5, 4, 0.68);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    .note-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .note-card {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      max-height: 82vh;
+      overflow-y: auto;
+      padding: 32px 26px 28px;
+      border-radius: 26px;
+      background: linear-gradient(160deg, rgba(28, 19, 15, 0.9), rgba(14, 9, 7, 0.94));
+      border: 1px solid rgba(246, 211, 140, 0.38);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.72), 0 0 40px rgba(246, 211, 140, 0.12);
+      transform: translateY(18px) scale(0.95);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .note-backdrop.open .note-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .note-close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(246, 211, 140, 0.25);
+      background: rgba(255, 245, 225, 0.06);
+      color: #fff5e1;
+      font-size: 1.1rem;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s ease, transform 0.15s ease;
+    }
+
+    .note-close:hover {
+      background: rgba(246, 211, 140, 0.2);
+      transform: rotate(90deg);
+    }
+
+    .note-heading {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-style: italic;
+      font-size: 1.75rem;
+      font-weight: 600;
+      color: #f6d38c;
+      text-align: center;
+      margin-bottom: 18px;
+      text-shadow: 0 2px 16px rgba(246, 211, 140, 0.28);
+    }
+
+    .note-body {
+      font-family: "Cormorant Garamond", "Inter", Georgia, serif;
+      font-size: 1.18rem;
+      line-height: 1.72;
+      color: #fff5e1;
+      text-align: center;
+      white-space: pre-line;
+    }
+
+    .note-signature {
+      margin-top: 22px;
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-style: italic;
+      font-size: 1.32rem;
+      color: #f6d38c;
+      text-align: center;
+    }
+
+    @media (max-width: 640px) {
+      .control-bar {
+        border-radius: 22px;
+        padding: 9px 11px;
+        gap: 7px 9px;
+      }
+
+      input[type="range"].clarity-slider {
+        width: 68px;
+      }
+
+      .note-card {
+        padding: 28px 20px 24px;
+      }
+
+      .note-body {
+        font-size: 1.08rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="mosaic-canvas"></canvas>
+
+  <header class="header-overlay">
+    <h1 id="poetic-title" class="poetic-title">one love</h1>
+    <div id="hint-pill" class="hint-pill">Pinch or scroll to zoom &amp; read the words</div>
+  </header>
+
+  <div id="word-tooltip" class="word-tooltip" role="status" aria-live="polite">
+    <div id="tooltip-lang" class="tooltip-lang"></div>
+    <div id="tooltip-phrase" class="tooltip-phrase"></div>
+  </div>
+
+  <nav class="control-bar" aria-label="Portrait Controls">
+    <button type="button" id="note-btn" class="note-btn" aria-label="Read My Note">
+      💌 Note
+      <span class="pulse-badge" aria-hidden="true"></span>
+    </button>
+
+    <div class="control-group">
+      <label for="clarity-slider" id="clarity-label" class="clarity-label">Clarity 40%</label>
+      <input id="clarity-slider" class="clarity-slider" type="range" min="0" max="85" value="40" />
+    </div>
+
+    <div class="segmented" role="group" aria-label="Display Mode">
+      <button type="button" class="seg-btn" data-mode="words">Words</button>
+      <button type="button" class="seg-btn active" data-mode="both">Both</button>
+      <button type="button" class="seg-btn" data-mode="photo">Photo</button>
+    </div>
+
+    <div class="control-group">
+      <button type="button" id="zoom-out-btn" class="action-btn" aria-label="Zoom out">-</button>
+      <button type="button" id="zoom-reset-btn" class="action-btn" aria-label="Reset zoom">1x</button>
+      <button type="button" id="zoom-in-btn" class="action-btn" aria-label="Zoom in">+</button>
+      <button type="button" id="replay-btn" class="action-btn">Replay</button>
+    </div>
+  </nav>
+
+  <div id="note-backdrop" class="note-backdrop" role="dialog" aria-modal="true" aria-labelledby="note-heading">
+    <div class="note-card">
+      <button type="button" id="note-close" class="note-close" aria-label="Close note">&times;</button>
+      <h2 id="note-heading" class="note-heading">For My Love, Nihla</h2>
+      <p class="note-body">Nihla my love... you are everything to me ... nothing is important then you ...I am sorry for everything... You know me...I am not like that.... I know sometimes I make mistakes... and my overreacting was so bad for us...but what do I do? I can't stop my mind from getting upset....I just want to say sorry for overreacting...and I am sorry for hurting you again.... Please forgive me.... 🥹</p>
+      <p class="note-signature">I love you so much 🫶🏻😘</p>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* Sixty ways to say I love you */
+      const LANGUAGES = [
+        { lang: "Bengali", text: "আমি তোমায় ভালোবাসি" },
+        { lang: "English", text: "I love you" },
+        { lang: "French", text: "Je t'aime" },
+        { lang: "Spanish", text: "Te amo" },
+        { lang: "Italian", text: "Ti amo" },
+        { lang: "Arabic", text: "أحبك" },
+        { lang: "Japanese", text: "愛してる" },
+        { lang: "Korean", text: "사랑해" },
+        { lang: "Hindi", text: "मैं तुमसे प्यार करता हूँ" },
+        { lang: "Urdu", text: "مجھے تم سے محبت ہے" },
+        { lang: "Turkish", text: "Seni seviyorum" },
+        { lang: "Russian", text: "Я тебя люблю" },
+        { lang: "Greek", text: "Σ' αγαπώ" },
+        { lang: "Icelandic", text: "Ég elska þig" },
+        { lang: "Filipino", text: "Mahal kita" },
+        { lang: "Portuguese", text: "Eu te amo" },
+        { lang: "German", text: "Ich liebe dich" },
+        { lang: "Dutch", text: "Ik hou van jou" },
+        { lang: "Swedish", text: "Jag älskar dig" },
+        { lang: "Norwegian", text: "Jeg elsker deg" },
+        { lang: "Danish", text: "Jeg elsker dig" },
+        { lang: "Finnish", text: "Minä rakastan sinua" },
+        { lang: "Polish", text: "Kocham cię" },
+        { lang: "Czech", text: "Miluji tě" },
+        { lang: "Slovak", text: "Ľúbim ťa" },
+        { lang: "Hungarian", text: "Szeretlek" },
+        { lang: "Romanian", text: "Te iubesc" },
+        { lang: "Bulgarian", text: "Обичам те" },
+        { lang: "Ukrainian", text: "Я тебе кохаю" },
+        { lang: "Croatian", text: "Volim te" },
+        { lang: "Serbian", text: "Волим те" },
+        { lang: "Lithuanian", text: "Aš tave myliu" },
+        { lang: "Latvian", text: "Es tevi mīlu" },
+        { lang: "Estonian", text: "Ma armastan sind" },
+        { lang: "Irish", text: "Is breá liom thú" },
+        { lang: "Welsh", text: "Rwy'n dy garu di" },
+        { lang: "Catalan", text: "T'estimo" },
+        { lang: "Basque", text: "Maite zaitut" },
+        { lang: "Afrikaans", text: "Ek het jou lief" },
+        { lang: "Swahili", text: "Nakupenda" },
+        { lang: "Persian", text: "دوستت دارم" },
+        { lang: "Hebrew", text: "אני אוהב אותך" },
+        { lang: "Chinese", text: "我爱你" },
+        { lang: "Vietnamese", text: "Anh yêu em" },
+        { lang: "Thai", text: "ฉันรักคุณ" },
+        { lang: "Indonesian", text: "Aku cinta kamu" },
+        { lang: "Malay", text: "Saya cinta padamu" },
+        { lang: "Tamil", text: "நான் உன்னை காதலிக்கிறேன்" },
+        { lang: "Telugu", text: "నేను నిన్ను ప్రేమిస్తున్నాను" },
+        { lang: "Malayalam", text: "ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു" },
+        { lang: "Kannada", text: "ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ" },
+        { lang: "Gujarati", text: "હું તને પ્રેમ કરું છું" },
+        { lang: "Punjabi", text: "ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ" },
+        { lang: "Marathi", text: "मी तुझ्यावर प्रेम करतो" },
+        { lang: "Nepali", text: "म तिमीलाई माया गर्छु" },
+        { lang: "Armenian", text: "Ես քեզ սիրում եմ" },
+        { lang: "Georgian", text: "მიყვარხარ" },
+        { lang: "Albanian", text: "Të dua" },
+        { lang: "Hawaiian", text: "Aloha wau iā ʻoe" },
+        { lang: "Esperanto", text: "Mi amas vin" }
+      ];
+
+      /* Dynamic cache size for crisp 120Hz performance and mobile GPU memory safety */
+      const isCompactDevice = Math.min(window.innerWidth, window.innerHeight) < 700;
+      const WORLD_W = 1200;
+      const WORLD_H = 1500;
+      const CACHE_SCALE = isCompactDevice ? 1.5 : 2.0;
+      const CACHE_W = Math.round(WORLD_W * CACHE_SCALE);
+      const CACHE_H = Math.round(WORLD_H * CACHE_SCALE);
+      const INTRO_DURATION = 5200;
+
+      const canvas = document.getElementById("mosaic-canvas");
+      const ctx = canvas.getContext("2d", { alpha: false });
+      const poeticTitle = document.getElementById("poetic-title");
+      const hintPill = document.getElementById("hint-pill");
+      const tooltipEl = document.getElementById("word-tooltip");
+      const tooltipLang = document.getElementById("tooltip-lang");
+      const tooltipPhrase = document.getElementById("tooltip-phrase");
+      const claritySlider = document.getElementById("clarity-slider");
+      const clarityLabel = document.getElementById("clarity-label");
+      const modeButtons = Array.from(document.querySelectorAll(".seg-btn"));
+      const zoomOutBtn = document.getElementById("zoom-out-btn");
+      const zoomResetBtn = document.getElementById("zoom-reset-btn");
+      const zoomInBtn = document.getElementById("zoom-in-btn");
+      const replayBtn = document.getElementById("replay-btn");
+      const noteBtn = document.getElementById("note-btn");
+      const noteBackdrop = document.getElementById("note-backdrop");
+      const noteClose = document.getElementById("note-close");
+
+      /* Offscreen GPU-cached canvases */
+      const samplerCanvas = document.createElement("canvas");
+      samplerCanvas.width = WORLD_W;
+      samplerCanvas.height = WORLD_H;
+      const samplerCtx = samplerCanvas.getContext("2d");
+
+      const photoCacheCanvas = document.createElement("canvas");
+      photoCacheCanvas.width = CACHE_W;
+      photoCacheCanvas.height = CACHE_H;
+      const photoCacheCtx = photoCacheCanvas.getContext("2d");
+
+      const textCacheCanvas = document.createElement("canvas");
+      textCacheCanvas.width = CACHE_W;
+      textCacheCanvas.height = CACHE_H;
+      const textCacheCtx = textCacheCanvas.getContext("2d");
+
+      let viewW = window.innerWidth;
+      let viewH = window.innerHeight;
+      let dpr = Math.min(2.5, window.devicePixelRatio || 1);
+      let baseScale = 1;
+
+      const cam = {
+        x: WORLD_W / 2,
+        y: WORLD_H / 2,
+        scale: 1
+      };
+
+      const targetCam = {
+        x: WORLD_W / 2,
+        y: WORLD_H / 2,
+        scale: 1
+      };
+
+      let words = [];
+      let samplerPixels = null;
+      let focalWord = null;
+      let photoClarity = 0.4;
+      let displayMode = "both";
+      let introStart = 0;
+      let introActive = true;
+      let currentTitleStage = 0;
+      let hasInteracted = false;
+      let lastFrameTime = performance.now();
+
+      const ripples = [];
+      const pointer = {
+        active: false,
+        screenX: 0,
+        screenY: 0,
+        worldX: 0,
+        worldY: 0,
+        dragging: false,
+        moved: false,
+        lastX: 0,
+        lastY: 0,
+        lastTapTime: 0
+      };
+
+      const activeTouches = new Map();
+      let lastPinchDist = 0;
+
+      function easeOutCubic(t) {
+        return 1 - Math.pow(1 - t, 3);
+      }
+
+      function dismissHint() {
+        if (!hasInteracted) {
+          hasInteracted = true;
+          hintPill.classList.add("hidden");
+        }
+      }
+
+      function setPoeticStage(stage) {
+        if (stage === currentTitleStage) {
+          return;
+        }
+        currentTitleStage = stage;
+        const lines = [
+          "one love",
+          "one love, every language",
+          "until it became you — Nihla"
+        ];
+        poeticTitle.classList.add("fade");
+        window.setTimeout(function () {
+          poeticTitle.textContent = lines[stage] || lines[2];
+          poeticTitle.classList.remove("fade");
+        }, 260);
+      }
+
+      function resize() {
+        viewW = window.innerWidth;
+        viewH = window.innerHeight;
+        dpr = Math.min(2.5, window.devicePixelRatio || 1);
+        canvas.width = Math.round(viewW * dpr);
+        canvas.height = Math.round(viewH * dpr);
+
+        const padX = viewW * 0.92;
+        const padY = viewH * 0.84;
+        baseScale = Math.min(padX / WORLD_W, padY / WORLD_H);
+
+        if (!introActive && cam.scale < baseScale * 0.9) {
+          resetCamera();
+        }
+      }
+
+      function resetCamera() {
+        introActive = false;
+        targetCam.x = WORLD_W / 2;
+        targetCam.y = WORLD_H / 2;
+        targetCam.scale = baseScale;
+      }
+
+      function startIntro() {
+        introActive = true;
+        introStart = performance.now();
+        currentTitleStage = -1;
+        setPoeticStage(0);
+        if (focalWord) {
+          cam.x = focalWord.cx;
+          cam.y = focalWord.cy;
+        } else {
+          cam.x = WORLD_W * 0.5;
+          cam.y = WORLD_H * 0.44;
+        }
+        cam.scale = baseScale * 6.0;
+        targetCam.x = WORLD_W / 2;
+        targetCam.y = WORLD_H / 2;
+        targetCam.scale = baseScale;
+      }
+
+      /* Graceful procedural fallback portrait if 1000032773.jpg cannot load */
+      function drawFallbackPortrait() {
+        const bg = samplerCtx.createRadialGradient(
+          WORLD_W * 0.54, WORLD_H * 0.38, 120,
+          WORLD_W * 0.5, WORLD_H * 0.5, WORLD_W * 0.92
+        );
+        bg.addColorStop(0, "#4b3527");
+        bg.addColorStop(0.55, "#231711");
+        bg.addColorStop(1, "#0b0706");
+        samplerCtx.fillStyle = bg;
+        samplerCtx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+        samplerCtx.fillStyle = "#160f0c";
+        samplerCtx.beginPath();
+        samplerCtx.ellipse(WORLD_W * 0.53, WORLD_H * 0.4, 380, 470, -0.1, 0, Math.PI * 2);
+        samplerCtx.fill();
+
+        samplerCtx.save();
+        samplerCtx.translate(WORLD_W * 0.5, WORLD_H * 0.86);
+        samplerCtx.fillStyle = "#1a253d";
+        samplerCtx.beginPath();
+        samplerCtx.ellipse(0, 0, 520, 320, 0, 0, Math.PI * 2);
+        samplerCtx.fill();
+        samplerCtx.strokeStyle = "#f0c98a";
+        samplerCtx.lineWidth = 14;
+        samplerCtx.beginPath();
+        samplerCtx.moveTo(-140, -210);
+        samplerCtx.lineTo(0, -40);
+        samplerCtx.lineTo(140, -210);
+        samplerCtx.stroke();
+        samplerCtx.restore();
+
+        samplerCtx.save();
+        samplerCtx.translate(WORLD_W * 0.52, WORLD_H * 0.43);
+        samplerCtx.rotate(-0.14);
+
+        const faceGrad = samplerCtx.createRadialGradient(-25, -45, 30, 0, 0, 290);
+        faceGrad.addColorStop(0, "#fff0dc");
+        faceGrad.addColorStop(0.55, "#d8a47c");
+        faceGrad.addColorStop(1, "#6c452e");
+        samplerCtx.fillStyle = faceGrad;
+        samplerCtx.beginPath();
+        samplerCtx.ellipse(0, 0, 215, 275, 0, 0, Math.PI * 2);
+        samplerCtx.fill();
+
+        samplerCtx.strokeStyle = "#221510";
+        samplerCtx.lineWidth = 12;
+        samplerCtx.lineCap = "round";
+        samplerCtx.beginPath();
+        samplerCtx.arc(-78, -52, 62, Math.PI * 1.15, Math.PI * 1.8);
+        samplerCtx.stroke();
+        samplerCtx.beginPath();
+        samplerCtx.arc(82, -56, 62, Math.PI * 1.2, Math.PI * 1.85);
+        samplerCtx.stroke();
+
+        [-76, 80].forEach(function (ex) {
+          samplerCtx.fillStyle = "#fff5e8";
+          samplerCtx.beginPath();
+          samplerCtx.ellipse(ex, -20, 40, 22, 0, 0, Math.PI * 2);
+          samplerCtx.fill();
+          samplerCtx.fillStyle = "#180f0b";
+          samplerCtx.beginPath();
+          samplerCtx.arc(ex, -20, 19, 0, Math.PI * 2);
+          samplerCtx.fill();
+          samplerCtx.fillStyle = "#fffaf2";
+          samplerCtx.beginPath();
+          samplerCtx.arc(ex - 7, -27, 6, 0, Math.PI * 2);
+          samplerCtx.fill();
+        });
+
+        const lipGrad = samplerCtx.createLinearGradient(0, 108, 0, 165);
+        lipGrad.addColorStop(0, "#d4766c");
+        lipGrad.addColorStop(1, "#9a4742");
+        samplerCtx.fillStyle = lipGrad;
+        samplerCtx.beginPath();
+        samplerCtx.moveTo(-70, 128);
+        samplerCtx.quadraticCurveTo(0, 108, 70, 128);
+        samplerCtx.quadraticCurveTo(0, 185, -70, 128);
+        samplerCtx.fill();
+
+        samplerCtx.fillStyle = "#fff5e1";
+        samplerCtx.beginPath();
+        samplerCtx.arc(-215, 36, 18, 0, Math.PI * 2);
+        samplerCtx.fill();
+        samplerCtx.restore();
+      }
+
+      function samplePixel(x, y) {
+        if (!samplerPixels) {
+          const nx = x / WORLD_W;
+          const ny = y / WORLD_H;
+          const dist = Math.hypot((nx - 0.52) * 1.18, (ny - 0.43) * 1.0);
+          const lum = Math.max(0.14, Math.min(0.95, 1 - dist * 1.12));
+          return { lum: lum };
+        }
+        const px = Math.max(0, Math.min(WORLD_W - 1, Math.floor(x)));
+        const py = Math.max(0, Math.min(WORLD_H - 1, Math.floor(y)));
+        const idx = (py * WORLD_W + px) * 4;
+        const r = samplerPixels[idx];
+        const g = samplerPixels[idx + 1];
+        const b = samplerPixels[idx + 2];
+        const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+        return { lum: lum };
+      }
+
+      /* Pre-render photoCacheCanvas and textCacheCanvas once for 120Hz compositing */
+      function buildCaches() {
+        samplerPixels = null;
+        try {
+          const imgData = samplerCtx.getImageData(0, 0, WORLD_W, WORLD_H);
+          const data = imgData.data;
+
+          let minL = 1;
+          let maxL = 0;
+          for (let i = 0; i < data.length; i += 24) {
+            const l = (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) / 255;
+            if (l < minL) {
+              minL = l;
+            }
+            if (l > maxL) {
+              maxL = l;
+            }
+          }
+
+          const span = Math.max(0.24, maxL - minL);
+          for (let i = 0; i < data.length; i += 4) {
+            const rawL = (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) / 255;
+            const normL = Math.max(0, Math.min(1, (rawL - minL) / span));
+            const gammaL = Math.pow(normL, 0.75);
+            const scale = (gammaL * 255) / Math.max(1, rawL * 255);
+            data[i] = Math.min(255, Math.max(0, Math.round(data[i] * scale * 1.05)));
+            data[i + 1] = Math.min(255, Math.max(0, Math.round(data[i + 1] * scale * 0.96)));
+            data[i + 2] = Math.min(255, Math.max(0, Math.round(data[i + 2] * scale * 0.85)));
+          }
+
+          samplerCtx.putImageData(imgData, 0, 0);
+          samplerPixels = data;
+        } catch (err) {
+          samplerPixels = null;
+        }
+
+        /* Bake photo cache layer */
+        photoCacheCtx.clearRect(0, 0, CACHE_W, CACHE_H);
+        photoCacheCtx.drawImage(samplerCanvas, 0, 0, CACHE_W, CACHE_H);
+
+        /* Bake crisp high-res typographic mosaic layer */
+        textCacheCtx.save();
+        textCacheCtx.setTransform(1, 0, 0, 1, 0, 0);
+        textCacheCtx.clearRect(0, 0, CACHE_W, CACHE_H);
+        textCacheCtx.scale(CACHE_SCALE, CACHE_SCALE);
+        textCacheCtx.textBaseline = "alphabetic";
+
+        words = [];
+        const widthCache = new Map();
+        let langIndex = 0;
+        let y = 9;
+
+        while (y < WORLD_H - 4) {
+          const rowSize = 7.4 + Math.random() * 2.8;
+          const rowStep = rowSize * 1.1;
+          let x = -6 + Math.random() * 8;
+
+          while (x < WORLD_W + 10) {
+            const entry = LANGUAGES[langIndex % LANGUAGES.length];
+            langIndex += 1;
+
+            const fontSize = rowSize * (0.92 + Math.random() * 0.16);
+            const style = Math.random() > 0.45 ? "italic " : "";
+            const weight = Math.random() > 0.5 ? 600 : 400;
+            const font = style + weight + " " + fontSize.toFixed(1) + "px \"Cormorant Garamond\", \"Noto Serif Bengali\", \"Noto Sans\", Georgia, serif";
+
+            textCacheCtx.font = font;
+            const cacheKey = font + "|" + entry.text;
+            let w = widthCache.get(cacheKey);
+            if (w === undefined) {
+              w = textCacheCtx.measureText(entry.text).width;
+              widthCache.set(cacheKey, w);
+            }
+
+            const cx = x + w * 0.5;
+            const cy = y - fontSize * 0.3;
+            const p = samplePixel(cx, cy);
+
+            /* Warm cream/champagne highlights, rose-blush/amber midtones, warm espresso shadows */
+            let r;
+            let g;
+            let b;
+            if (p.lum > 0.68) {
+              const t = (p.lum - 0.68) / 0.32;
+              r = Math.round(246 + (255 - 246) * t);
+              g = Math.round(211 + (245 - 211) * t);
+              b = Math.round(140 + (225 - 140) * t);
+            } else if (p.lum > 0.34) {
+              const t = (p.lum - 0.34) / 0.34;
+              r = Math.round(201 + (246 - 201) * t);
+              g = Math.round(138 + (211 - 138) * t);
+              b = Math.round(122 + (140 - 122) * t);
+            } else {
+              const t = p.lum / 0.34;
+              r = Math.round(92 + (201 - 92) * t);
+              g = Math.round(60 + (138 - 60) * t);
+              b = Math.round(45 + (122 - 45) * t);
+            }
+
+            const alpha = 0.14 + Math.pow(p.lum, 1.05) * 0.86;
+            textCacheCtx.fillStyle = "rgba(" + r + "," + g + "," + b + "," + alpha.toFixed(3) + ")";
+            textCacheCtx.fillText(entry.text, x, y);
+
+            words.push({
+              x: x,
+              y: y,
+              w: w,
+              h: fontSize,
+              cx: cx,
+              cy: cy,
+              text: entry.text,
+              lang: entry.lang
+            });
+
+            x += w + 3.2 + Math.random() * 2.4;
+          }
+
+          y += rowStep;
+        }
+
+        textCacheCtx.restore();
+        focalWord = words[Math.floor(words.length * 0.44)] || null;
+      }
+
+      function paintImage(img) {
+        samplerCtx.fillStyle = "#0b0706";
+        samplerCtx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+        const imgAspect = img.naturalWidth / img.naturalHeight;
+        const worldAspect = WORLD_W / WORLD_H;
+        let dw;
+        let dh;
+        let dx;
+        let dy;
+
+        if (imgAspect > worldAspect) {
+          dh = WORLD_H;
+          dw = WORLD_H * imgAspect;
+          dx = (WORLD_W - dw) / 2;
+          dy = 0;
+        } else {
+          dw = WORLD_W;
+          dh = WORLD_W / imgAspect;
+          dx = 0;
+          dy = (WORLD_H - dh) / 2;
+        }
+
+        samplerCtx.drawImage(img, dx, dy, dw, dh);
+        buildCaches();
+      }
+
+      function loadPortrait() {
+        const imgCors = new Image();
+        imgCors.crossOrigin = "anonymous";
+        imgCors.onload = function () {
+          paintImage(imgCors);
+        };
+        imgCors.onerror = function () {
+          const imgPlain = new Image();
+          imgPlain.onload = function () {
+            paintImage(imgPlain);
+          };
+          imgPlain.onerror = function () {
+            drawFallbackPortrait();
+            buildCaches();
+          };
+          imgPlain.src = "./1000032773.jpg";
+        };
+        imgCors.src = "./1000032773.jpg";
+      }
+
+      function screenToWorld(sx, sy) {
+        return {
+          x: (sx - viewW / 2) / cam.scale + cam.x,
+          y: (sy - viewH / 2) / cam.scale + cam.y
+        };
+      }
+
+      function findNearestWord(wx, wy) {
+        const maxDist = 42 / Math.max(0.8, cam.scale / baseScale);
+        let best = null;
+        let bestD = maxDist * maxDist;
+        for (let i = 0; i < words.length; i++) {
+          const w = words[i];
+          if (wx < w.x - 16 || wx > w.x + w.w + 16 || wy < w.y - w.h - 14 || wy > w.y + 14) {
+            continue;
+          }
+          const dx = wx - w.cx;
+          const dy = wy - w.cy;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < bestD) {
+            bestD = d2;
+            best = w;
+          }
+        }
+        return best;
+      }
+
+      function updateTooltip() {
+        if (!pointer.active || pointer.dragging || displayMode === "photo" || noteBackdrop.classList.contains("open")) {
+          tooltipEl.classList.remove("visible");
+          return;
+        }
+        const hit = findNearestWord(pointer.worldX, pointer.worldY);
+        if (!hit) {
+          tooltipEl.classList.remove("visible");
+          return;
+        }
+        tooltipLang.textContent = hit.lang;
+        tooltipPhrase.textContent = hit.text;
+        tooltipEl.style.left = Math.max(80, Math.min(viewW - 80, pointer.screenX)) + "px";
+        tooltipEl.style.top = Math.max(90, pointer.screenY) + "px";
+        tooltipEl.classList.add("visible");
+      }
+
+      function spawnRipple(wx, wy) {
+        ripples.push({
+          x: wx,
+          y: wy,
+          start: performance.now(),
+          duration: 850
+        });
+      }
+
+      function clampTargetCamera() {
+        const minScale = baseScale * 0.85;
+        const maxScale = baseScale * 8;
+        targetCam.scale = Math.max(minScale, Math.min(maxScale, targetCam.scale));
+        const marginX = WORLD_W * 0.45;
+        const marginY = WORLD_H * 0.45;
+        targetCam.x = Math.max(WORLD_W / 2 - marginX, Math.min(WORLD_W / 2 + marginX, targetCam.x));
+        targetCam.y = Math.max(WORLD_H / 2 - marginY, Math.min(WORLD_H / 2 + marginY, targetCam.y));
+      }
+
+      function zoomAt(screenX, screenY, factor) {
+        introActive = false;
+        dismissHint();
+        const before = screenToWorld(screenX, screenY);
+        targetCam.scale *= factor;
+        clampTargetCamera();
+        const afterX = (screenX - viewW / 2) / targetCam.scale + targetCam.x;
+        const afterY = (screenY - viewH / 2) / targetCam.scale + targetCam.y;
+        targetCam.x += before.x - afterX;
+        targetCam.y += before.y - afterY;
+        clampTargetCamera();
+      }
+
+      /* Delta-time exponential damping for consistent 60Hz / 120Hz motion */
+      function updateCamera(now, dt) {
+        if (introActive) {
+          const elapsed = now - introStart;
+          const t = Math.min(1, elapsed / INTRO_DURATION);
+          const e = easeOutCubic(t);
+
+          const startX = focalWord ? focalWord.cx : WORLD_W * 0.5;
+          const startY = focalWord ? focalWord.cy : WORLD_H * 0.44;
+          const startScale = baseScale * 6.0;
+
+          cam.x = startX + (WORLD_W / 2 - startX) * e;
+          cam.y = startY + (WORLD_H / 2 - startY) * e;
+          cam.scale = startScale + (baseScale - startScale) * e;
+          targetCam.x = cam.x;
+          targetCam.y = cam.y;
+          targetCam.scale = cam.scale;
+
+          if (elapsed < 1600) {
+            setPoeticStage(0);
+          } else if (elapsed < 3500) {
+            setPoeticStage(1);
+          } else {
+            setPoeticStage(2);
+          }
+
+          if (t >= 1) {
+            introActive = false;
+          }
+          return;
+        }
+
+        const smooth = 1 - Math.exp(-12 * dt);
+        cam.x += (targetCam.x - cam.x) * smooth;
+        cam.y += (targetCam.y - cam.y) * smooth;
+        cam.scale += (targetCam.scale - cam.scale) * smooth;
+      }
+
+      function render(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+        lastFrameTime = now;
+
+        updateCamera(now, dt);
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.fillStyle = "#0b0706";
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        ctx.save();
+        ctx.translate(viewW / 2, viewH / 2);
+        ctx.scale(cam.scale, cam.scale);
+        ctx.translate(-cam.x, -cam.y);
+
+        const underlayAlpha = displayMode === "photo" ? 1 : (displayMode === "both" ? photoClarity : 0);
+        if (underlayAlpha > 0) {
+          ctx.globalAlpha = underlayAlpha;
+          ctx.drawImage(photoCacheCanvas, 0, 0, WORLD_W, WORLD_H);
+          ctx.globalAlpha = 1;
+        }
+
+        if (displayMode !== "photo") {
+          ctx.drawImage(textCacheCanvas, 0, 0, WORLD_W, WORLD_H);
+        }
+
+        if (pointer.active && !pointer.dragging && displayMode !== "photo") {
+          const lensR = 72 / Math.max(0.85, Math.min(2.2, cam.scale / baseScale));
+          const lens = ctx.createRadialGradient(
+            pointer.worldX, pointer.worldY, 2,
+            pointer.worldX, pointer.worldY, lensR
+          );
+          lens.addColorStop(0, "rgba(255, 245, 225, 0.24)");
+          lens.addColorStop(0.55, "rgba(246, 211, 140, 0.08)");
+          lens.addColorStop(1, "rgba(246, 211, 140, 0)");
+          ctx.fillStyle = lens;
+          ctx.beginPath();
+          ctx.arc(pointer.worldX, pointer.worldY, lensR, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const r = ripples[i];
+          const p = (now - r.start) / r.duration;
+          if (p >= 1) {
+            ripples.splice(i, 1);
+            continue;
+          }
+          const radius = (18 + p * 120) / Math.max(0.8, cam.scale / baseScale);
+          ctx.strokeStyle = "rgba(246, 211, 140, " + ((1 - p) * 0.55).toFixed(3) + ")";
+          ctx.lineWidth = 2 / Math.max(0.8, cam.scale / baseScale);
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, radius, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+        window.requestAnimationFrame(render);
+      }
+
+      /* Mouse & Wheel interactions */
+      canvas.addEventListener("mousedown", function (e) {
+        introActive = false;
+        dismissHint();
+        pointer.dragging = true;
+        pointer.moved = false;
+        pointer.lastX = e.clientX;
+        pointer.lastY = e.clientY;
+        pointer.screenX = e.clientX;
+        pointer.screenY = e.clientY;
+        const w = screenToWorld(e.clientX, e.clientY);
+        pointer.worldX = w.x;
+        pointer.worldY = w.y;
+        updateTooltip();
+      });
+
+      window.addEventListener("mousemove", function (e) {
+        pointer.active = true;
+        pointer.screenX = e.clientX;
+        pointer.screenY = e.clientY;
+        const w = screenToWorld(e.clientX, e.clientY);
+        pointer.worldX = w.x;
+        pointer.worldY = w.y;
+
+        if (pointer.dragging) {
+          const dx = e.clientX - pointer.lastX;
+          const dy = e.clientY - pointer.lastY;
+          if (Math.abs(dx) > 2 || Math.abs(dy) > 2) {
+            pointer.moved = true;
+          }
+          targetCam.x -= dx / cam.scale;
+          targetCam.y -= dy / cam.scale;
+          clampTargetCamera();
+          pointer.lastX = e.clientX;
+          pointer.lastY = e.clientY;
+        }
+        updateTooltip();
+      });
+
+      window.addEventListener("mouseup", function () {
+        if (pointer.dragging && !pointer.moved) {
+          spawnRipple(pointer.worldX, pointer.worldY);
+        }
+        pointer.dragging = false;
+        updateTooltip();
+      });
+
+      canvas.addEventListener("mouseleave", function () {
+        pointer.active = false;
+        tooltipEl.classList.remove("visible");
+      });
+
+      canvas.addEventListener("dblclick", function (e) {
+        const currentRatio = cam.scale / baseScale;
+        if (currentRatio < 2.2) {
+          zoomAt(e.clientX, e.clientY, 2.8 / currentRatio);
+        } else {
+          resetCamera();
+        }
+      });
+
+      canvas.addEventListener("wheel", function (e) {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.16 : 0.86;
+        zoomAt(e.clientX, e.clientY, factor);
+      }, { passive: false });
+
+      /* Touch pinch, pan, double-tap & ripple */
+      canvas.addEventListener("touchstart", function (e) {
+        introActive = false;
+        dismissHint();
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          const t = e.changedTouches[i];
+          activeTouches.set(t.identifier, { x: t.clientX, y: t.clientY });
+        }
+        if (activeTouches.size === 1) {
+          const t = e.touches[0];
+          pointer.active = true;
+          pointer.dragging = true;
+          pointer.moved = false;
+          pointer.lastX = t.clientX;
+          pointer.lastY = t.clientY;
+          pointer.screenX = t.clientX;
+          pointer.screenY = t.clientY;
+          const w = screenToWorld(t.clientX, t.clientY);
+          pointer.worldX = w.x;
+          pointer.worldY = w.y;
+
+          const now = performance.now();
+          if (now - pointer.lastTapTime < 280) {
+            const ratio = cam.scale / baseScale;
+            if (ratio < 2.2) {
+              zoomAt(t.clientX, t.clientY, 2.8 / ratio);
+            } else {
+              resetCamera();
+            }
+          }
+          pointer.lastTapTime = now;
+        } else if (activeTouches.size === 2) {
+          pointer.dragging = false;
+          const pts = Array.from(activeTouches.values());
+          lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        }
+      }, { passive: true });
+
+      canvas.addEventListener("touchmove", function (e) {
+        if (e.cancelable) {
+          e.preventDefault();
+        }
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          const t = e.changedTouches[i];
+          activeTouches.set(t.identifier, { x: t.clientX, y: t.clientY });
+        }
+        if (activeTouches.size === 1 && pointer.dragging) {
+          const t = e.touches[0];
+          const dx = t.clientX - pointer.lastX;
+          const dy = t.clientY - pointer.lastY;
+          if (Math.abs(dx) > 2 || Math.abs(dy) > 2) {
+            pointer.moved = true;
+          }
+          targetCam.x -= dx / cam.scale;
+          targetCam.y -= dy / cam.scale;
+          clampTargetCamera();
+          pointer.lastX = t.clientX;
+          pointer.lastY = t.clientY;
+          pointer.screenX = t.clientX;
+          pointer.screenY = t.clientY;
+          const w = screenToWorld(t.clientX, t.clientY);
+          pointer.worldX = w.x;
+          pointer.worldY = w.y;
+          updateTooltip();
+        } else if (activeTouches.size === 2) {
+          const pts = Array.from(activeTouches.values());
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          const midX = (pts[0].x + pts[1].x) / 2;
+          const midY = (pts[0].y + pts[1].y) / 2;
+          if (lastPinchDist > 0) {
+            zoomAt(midX, midY, dist / lastPinchDist);
+          }
+          lastPinchDist = dist;
+        }
+      }, { passive: false });
+
+      canvas.addEventListener("touchend", function (e) {
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          activeTouches.delete(e.changedTouches[i].identifier);
+        }
+        if (activeTouches.size < 2) {
+          lastPinchDist = 0;
+        }
+        if (activeTouches.size === 0) {
+          if (pointer.dragging && !pointer.moved) {
+            spawnRipple(pointer.worldX, pointer.worldY);
+          }
+          pointer.dragging = false;
+        }
+      }, { passive: true });
+
+      /* Controls */
+      claritySlider.addEventListener("input", function () {
+        const val = parseInt(claritySlider.value, 10);
+        photoClarity = val / 100;
+        clarityLabel.textContent = "Clarity " + val + "%";
+      });
+
+      modeButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          displayMode = btn.dataset.mode;
+          modeButtons.forEach(function (b) {
+            b.classList.toggle("active", b === btn);
+          });
+          updateTooltip();
+        });
+      });
+
+      zoomOutBtn.addEventListener("click", function () {
+        zoomAt(viewW / 2, viewH / 2, 0.78);
+      });
+
+      zoomResetBtn.addEventListener("click", function () {
+        resetCamera();
+      });
+
+      zoomInBtn.addEventListener("click", function () {
+        zoomAt(viewW / 2, viewH / 2, 1.28);
+      });
+
+      replayBtn.addEventListener("click", function () {
+        startIntro();
+      });
+
+      /* Note modal open / close */
+      function openNoteModal() {
+        noteBackdrop.classList.add("open");
+        tooltipEl.classList.remove("visible");
+      }
+
+      function closeNoteModal() {
+        noteBackdrop.classList.remove("open");
+      }
+
+      noteBtn.addEventListener("click", openNoteModal);
+      noteClose.addEventListener("click", closeNoteModal);
+      noteBackdrop.addEventListener("click", function (e) {
+        if (e.target === noteBackdrop) {
+          closeNoteModal();
+        }
+      });
+
+      window.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") {
+          closeNoteModal();
+        }
+      });
+
+      window.addEventListener("resize", resize);
+
+      /* Reliable initialization */
+      function init() {
+        resize();
+        drawFallbackPortrait();
+        buildCaches();
+        startIntro();
+        loadPortrait();
+        lastFrameTime = performance.now();
+        window.requestAnimationFrame(render);
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
+```
